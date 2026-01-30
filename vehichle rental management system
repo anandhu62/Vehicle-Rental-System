@@ -1,0 +1,383 @@
+// File: Vehicle.java
+import java.io.Serializable;
+
+public class Vehicle implements Serializable {
+    private String vehicleId;
+    private String brand;
+    private String model;
+    private double rentalRate;
+    private boolean isAvailable;
+
+    public Vehicle(String vehicleId, String brand, String model, double rentalRate) {
+        this.vehicleId = vehicleId;
+        this.brand = brand;
+        this.model = model;
+        this.rentalRate = rentalRate;
+        this.isAvailable = true;
+    }
+
+    // Getters and Setters
+    public String getVehicleId() {
+        return vehicleId;
+    }
+
+    public String getBrand() {
+        return brand;
+    }
+
+    public String getModel() {
+        return model;
+    }
+
+    public double getRentalRate() {
+        return rentalRate;
+    }
+
+    public boolean isAvailable() {
+        return isAvailable;
+    }
+
+    public void setAvailable(boolean available) {
+        isAvailable = available;
+    }
+
+    @Override
+    public String toString() {
+        return "Vehicle ID: " + vehicleId + ", Brand: " + brand + ", Model: " + model + ", Rate: " + rentalRate + ", Available: " + isAvailable;
+    }
+}
+
+// File: Car.java
+public class Car extends Vehicle {
+    private int numberOfSeats;
+
+    public Car(String vehicleId, String brand, String model, double rentalRate, int numberOfSeats) {
+        super(vehicleId, brand, model, rentalRate);
+        this.numberOfSeats = numberOfSeats;
+    }
+
+    public int getNumberOfSeats() {
+        return numberOfSeats;
+    }
+
+    @Override
+    public String toString() {
+        return super.toString() + ", Seats: " + numberOfSeats;
+    }
+}
+
+// File: Bike.java
+public class Bike extends Vehicle {
+    private String bikeType; // e.g., Mountain, Road
+
+    public Bike(String vehicleId, String brand, String model, double rentalRate, String bikeType) {
+        super(vehicleId, brand, model, rentalRate);
+        this.bikeType = bikeType;
+    }
+
+    public String getBikeType() {
+        return bikeType;
+    }
+
+    @Override
+    public String toString() {
+        return super.toString() + ", Type: " + bikeType;
+    }
+}
+
+// File: Customer.java
+import java.io.Serializable;
+
+public class Customer implements Serializable {
+    private String customerId;
+    private String name;
+    private String contactNumber;
+
+    public Customer(String customerId, String name, String contactNumber) {
+        this.customerId = customerId;
+        this.name = name;
+        this.contactNumber = contactNumber;
+    }
+
+    // Getters
+    public String getCustomerId() {
+        return customerId;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    @Override
+    public String toString() {
+        return "Customer ID: " + customerId + ", Name: " + name + ", Contact: " + contactNumber;
+    }
+}
+
+// File: Booking.java
+import java.io.Serializable;
+import java.util.Date;
+
+public class Booking implements Serializable {
+    private String bookingId;
+    private Customer customer;
+    private Vehicle vehicle;
+    private Date startDate;
+    private Date endDate;
+    private double totalCost;
+
+    public Booking(String bookingId, Customer customer, Vehicle vehicle, Date startDate, Date endDate) {
+        this.bookingId = bookingId;
+        this.customer = customer;
+        this.vehicle = vehicle;
+        this.startDate = startDate;
+        this.endDate = endDate;
+        long diff = endDate.getTime() - startDate.getTime();
+        long days = diff / (1000 * 60 * 60 * 24);
+        this.totalCost = days * vehicle.getRentalRate();
+    }
+
+    @Override
+    public String toString() {
+        return "Booking ID: " + bookingId + "\nCustomer: " + customer.getName() + "\nVehicle: " + vehicle.getBrand() + " " + vehicle.getModel() + "\nStart Date: " + startDate + "\nEnd Date: " + endDate + "\nTotal Cost: " + totalCost;
+    }
+}
+
+// File: Payment.java
+import java.io.Serializable;
+
+public class Payment implements Serializable {
+    private String paymentId;
+    private Booking booking;
+    private double amount;
+    private boolean isPaid;
+
+    public Payment(String paymentId, Booking booking) {
+        this.paymentId = paymentId;
+        this.booking = booking;
+        this.amount = booking.getTotalCost();
+        this.isPaid = false;
+    }
+
+    public void processPayment() {
+        this.isPaid = true;
+        System.out.println("Payment of " + amount + " processed successfully.");
+    }
+
+    @Override
+    public String toString() {
+        return "Payment ID: " + paymentId + ", Amount: " + amount + ", Paid: " + isPaid;
+    }
+}
+
+// File: Admin.java
+import java.util.List;
+
+public class Admin {
+    private Database database;
+
+    public Admin(Database database) {
+        this.database = database;
+    }
+
+    public void addVehicle(Vehicle vehicle) {
+        database.addVehicle(vehicle);
+        System.out.println("Vehicle added successfully.");
+    }
+
+    public void viewAllBookings() {
+        List<Booking> bookings = database.getBookings();
+        if (bookings.isEmpty()) {
+            System.out.println("No bookings found.");
+        } else {
+            for (Booking booking : bookings) {
+                System.out.println(booking);
+                System.out.println("--------------------");
+            }
+        }
+    }
+}
+
+// File: InvalidBookingException.java
+public class InvalidBookingException extends Exception {
+    public InvalidBookingException(String message) {
+        super(message);
+    }
+}
+
+// File: Database.java
+import java.io.*;
+import java.util.ArrayList;
+import java.util.List;
+
+public class Database {
+    private static final String VEHICLES_FILE = "vehicles.ser";
+    private static final String CUSTOMERS_FILE = "customers.ser";
+    private static final String BOOKINGS_FILE = "bookings.ser";
+
+    private List<Vehicle> vehicles;
+    private List<Customer> customers;
+    private List<Booking> bookings;
+
+    public Database() {
+        this.vehicles = loadData(VEHICLES_FILE);
+        this.customers = loadData(CUSTOMERS_FILE);
+        this.bookings = loadData(BOOKINGS_FILE);
+    }
+
+    public void addVehicle(Vehicle vehicle) {
+        vehicles.add(vehicle);
+        saveData(VEHICLES_FILE, vehicles);
+    }
+
+    public void addCustomer(Customer customer) {
+        customers.add(customer);
+        saveData(CUSTOMERS_FILE, customers);
+    }
+
+    public void addBooking(Booking booking) {
+        bookings.add(booking);
+        saveData(BOOKINGS_FILE, bookings);
+    }
+
+    public List<Vehicle> getVehicles() {
+        return vehicles;
+    }
+
+    public List<Customer> getCustomers() {
+        return customers;
+    }
+
+    public List<Booking> getBookings() {
+        return bookings;
+    }
+
+    private <T> List<T> loadData(String fileName) {
+        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(fileName))) {
+            return (List<T>) ois.readObject();
+        } catch (FileNotFoundException e) {
+            return new ArrayList<>();
+        } catch (IOException | ClassNotFoundException e) {
+            e.printStackTrace();
+            return new ArrayList<>();
+        }
+    }
+
+    private <T> void saveData(String fileName, List<T> data) {
+        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(fileName))) {
+            oos.writeObject(data);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+}
+
+// File: MainApp.java
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Scanner;
+
+public class MainApp {
+    public static void main(String[] args) {
+        Database database = new Database();
+        Admin admin = new Admin(database);
+        Scanner scanner = new Scanner(System.in);
+        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
+
+        while (true) {
+            System.out.println("\n--- Vehicle Rental Management System ---");
+            System.out.println("1. Add Vehicle");
+            System.out.println("2. View All Vehicles");
+            System.out.println("3. Add Customer");
+            System.out.println("4. Book a Vehicle");
+            System.out.println("5. View All Bookings");
+            System.out.println("6. Exit");
+            System.out.print("Enter your choice: ");
+            int choice = scanner.nextInt();
+            scanner.nextLine(); // Consume newline
+
+            switch (choice) {
+                case 1:
+                    System.out.print("Enter vehicle type (Car/Bike): ");
+                    String type = scanner.nextLine();
+                    System.out.print("Enter Vehicle ID: ");
+                    String vehicleId = scanner.nextLine();
+                    System.out.print("Enter Brand: ");
+                    String brand = scanner.nextLine();
+                    System.out.print("Enter Model: ");
+                    String model = scanner.nextLine();
+                    System.out.print("Enter Rental Rate: ");
+                    double rate = scanner.nextDouble();
+                    scanner.nextLine();
+                    if (type.equalsIgnoreCase("Car")) {
+                        System.out.print("Enter Number of Seats: ");
+                        int seats = scanner.nextInt();
+                        scanner.nextLine();
+                        admin.addVehicle(new Car(vehicleId, brand, model, rate, seats));
+                    } else if (type.equalsIgnoreCase("Bike")) {
+                        System.out.print("Enter Bike Type: ");
+                        String bikeType = scanner.nextLine();
+                        admin.addVehicle(new Bike(vehicleId, brand, model, rate, bikeType));
+                    }
+                    break;
+                case 2:
+                    System.out.println("\n--- All Vehicles ---");
+                    for (Vehicle v : database.getVehicles()) {
+                        System.out.println(v);
+                    }
+                    break;
+                case 3:
+                    System.out.print("Enter Customer ID: ");
+                    String customerId = scanner.nextLine();
+                    System.out.print("Enter Name: ");
+                    String name = scanner.nextLine();
+                    System.out.print("Enter Contact Number: ");
+                    String contact = scanner.nextLine();
+                    database.addCustomer(new Customer(customerId, name, contact));
+                    break;
+                case 4:
+                    try {
+                        System.out.print("Enter Customer ID: ");
+                        String custId = scanner.nextLine();
+                        Customer customer = database.getCustomers().stream().filter(c -> c.getCustomerId().equals(custId)).findFirst().orElse(null);
+                        if (customer == null) {
+                            System.out.println("Customer not found.");
+                            break;
+                        }
+
+                        System.out.print("Enter Vehicle ID to book: ");
+                        String vehId = scanner.nextLine();
+                        Vehicle vehicle = database.getVehicles().stream().filter(v -> v.getVehicleId().equals(vehId) && v.isAvailable()).findFirst().orElse(null);
+                        if (vehicle == null) {
+                            throw new InvalidBookingException("Vehicle is not available for booking.");
+                        }
+
+                        System.out.print("Enter Start Date (yyyy-MM-dd): ");
+                        Date startDate = dateFormat.parse(scanner.nextLine());
+                        System.out.print("Enter End Date (yyyy-MM-dd): ");
+                        Date endDate = dateFormat.parse(scanner.nextLine());
+
+                        Booking newBooking = new Booking("B" + (database.getBookings().size() + 1), customer, vehicle, startDate, endDate);
+                        database.addBooking(newBooking);
+                        vehicle.setAvailable(false);
+                        System.out.println("Booking successful!");
+                    } catch (ParseException e) {
+                        System.out.println("Invalid date format.");
+                    } catch (InvalidBookingException e) {
+                        System.out.println("Booking failed: " + e.getMessage());
+                    }
+                    break;
+                case 5:
+                    admin.viewAllBookings();
+                    break;
+                case 6:
+                    System.out.println("Exiting...");
+                    scanner.close();
+                    return;
+                default:
+                    System.out.println("Invalid choice.");
+            }
+        }
+    }
+}
